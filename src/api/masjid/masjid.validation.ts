@@ -1,0 +1,1 @@
+// masjid.validation.ts content goes here

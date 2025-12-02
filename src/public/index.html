@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <style>
+        @font-face {
+            font-family: 'IndPak';
+            src: url('./fonts/indpak.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        .arabic-text {
+            font-family: 'IndPak', 'Amiri', serif;
+            font-size: 1.25rem;
+            direction: rtl;
+            letter-spacing: 0.5px;
+        }
+
+        /* Custom Tom Select styles to match Tailwind */
+        .ts-control {
+            border-radius: 0.5rem !important; /* rounded-lg */
+            border-color: #d1d5db !important; /* border-gray-300 */
+            padding-top: 0.5rem !important;
+            padding-bottom: 0.5rem !important;
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }
+
+        .ts-wrapper.focus .ts-control {
+            --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+            --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+            box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+            border-color: transparent !important;
+            --tw-ring-color: #059669; /* ring-primary */
+        }
+
+        .ts-dropdown {
+            border-radius: 0.5rem !important; /* rounded-lg */
+            border-color: #d1d5db !important; /* border-gray-300 */
+        }
+    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salah Transaction Dashboard</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='20' font-size='20'>🕌</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#059669',
+                        secondary: '#0891b2',
+                        accent: '#7c3aed'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-mosque text-primary text-2xl mr-3"></i>
+                    <h1 class="text-xl font-semibold text-gray-900">Salah Transaction Dashboard</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 text-gray-400 hover:text-gray-500" onclick="refreshData()">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <button class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-download mr-2"></i>Export
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Filters Section -->
+        <div class="bg-white rounded-xl shadow-sm p-6 mb-8">
+            <div class="flex flex-wrap gap-4 items-end">
+                <div class="flex-grow min-w-[300px] lg:flex-grow-0 lg:w-2/5">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Masjid</label>
+                    <select id="masjidFilter"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">All Masjids</option>
+
+                    </select>
+                </div>
+
+                <div class="flex-grow min-w-48">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Prayer Type</label>
+                    <select id="prayerFilter"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">All Prayers</option>
+                        <option value="FAJR">Fajr</option>
+                        <option value="MAGHRIB">Maghrib</option>
+                        <option value="ISHA">Isha</option>
+                        <option value="JUMA">Juma</option>
+                        <option value="TEST">Nafl</option>
+
+
+                    </select>
+                </div>
+
+                <div class="flex gap-2">
+                    <button id="todayBtn" onclick="setTimePeriod('today')"
+                        class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-green-700 transition-colors">Today</button>
+                    <button id="weeklyBtn" onclick="setTimePeriod('weekly')"
+                        class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">Week</button>
+                    <button id="monthlyBtn" onclick="setTimePeriod('monthly')"
+                        class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">Month</button>
+                    <button id="yearlyBtn" onclick="setTimePeriod('yearly')"
+                        class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">Year</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-primary">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">Total Transactions</p>
+                        <p id="totalTransactions" class="text-2xl font-bold text-gray-900">0</p>
+                    </div>
+                    <div class="bg-primary/10 p-3 rounded-full">
+                        <i class="fas fa-clipboard-list text-primary text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-secondary">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">Total Cost</p>
+                        <p id="totalCost" class="text-2xl font-bold text-gray-900">$0.00</p>
+                    </div>
+                    <div class="bg-secondary/10 p-3 rounded-full">
+                        <i class="fas fa-dollar-sign text-secondary text-xl"></i>   
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-accent">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">Audio Duration</p>
+                        <p id="totalDuration" class="text-2xl font-bold text-gray-900">0m</p>
+                    </div>
+                    <div class="bg-accent/10 p-3 rounded-full">
+                        <i class="fas fa-clock text-accent text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-yellow-500">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">Avg Cost/Transaction</p>
+                        <p id="avgCost" class="text-2xl font-bold text-gray-900">$0.00</p>
+                    </div>
+                    <div class="bg-yellow-100 p-3 rounded-full">
+                        <i class="fas fa-chart-line text-yellow-500 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Prayer Type Breakdown Chart -->
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">Prayer Type Breakdown</h3>
+                    <div class="text-sm text-gray-500">Transactions by Prayer</div>
+                </div>
+                <div class="h-80">
+                    <canvas id="prayerChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Cost Trend Chart -->
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">Cost Trend</h3>
+                    <div class="text-sm text-gray-500">Daily spending pattern</div>
+                </div>
+                <div class="h-80">
+                    <canvas id="costChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-900">Recent Transactions</h3>
+                    <div class="flex items-center space-x-3">
+                        <div class="flex items-center space-x-2">
+                            <label class="text-sm text-gray-600">Show:</label>
+                            <select id="limitSelect" class="text-sm border border-gray-300 rounded px-2 py-1"
+                                onchange="updateTable()">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+                        <button class="text-sm bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded transition-colors">
+                            <i class="fas fa-filter mr-1"></i>Filter
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Masjid Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Masjid Address</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Masjid Id</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Prayer</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Duration</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Cost $</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Date</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionTableBody" class="bg-white divide-y divide-gray-200">
+                        <!-- Table rows will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="bg-gray-50 px-6 py-3 flex items-center justify-between border-t border-gray-200">
+                <div class="flex-1 flex justify-between sm:hidden">
+                    <button
+                        class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Previous</button>
+                    <button
+                        class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Next</button>
+                </div>
+                <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm text-gray-700">
+                            Showing <span class="font-medium" id="showingFrom">1</span> to <span class="font-medium"
+                                id="showingTo">10</span> of <span class="font-medium" id="totalRecords">0</span> results
+                        </p>
+                    </div>
+                    <div>
+                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" id="pagination">
+                            <!-- Pagination buttons will be generated by JavaScript -->
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction Details Modal -->
+    <div id="transactionModal"
+        class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 hidden">
+        <div class="relative top-20 mx-auto p-5 border w-11/12 max-w-5xl shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between pb-4 border-b">
+                    <h3 class="text-lg font-semibold text-gray-900">Transaction Details</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Modal Content -->
+                <div class="mt-4 max-h-96 overflow-y-auto">
+                    <!-- Basic Information -->
+                    <div class="mb-6">
+                        <h4 class="text-md font-semibold text-gray-800 mb-3">Basic Information</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <label class="block text-sm font-medium text-gray-600">Transaction ID</label>
+                                <p id="modal-historyId" class="text-sm text-gray-900 mt-1"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <label class="block text-sm font-medium text-gray-600">Masjid Name</label>
+                                <p id="modal-masjidName" class="text-sm text-gray-900 mt-1"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <label class="block text-sm font-medium text-gray-600">Masjid Address</label>
+                                <p id="modal-masjidAddress" class="text-sm text-gray-900 mt-1"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <label class="block text-sm font-medium text-gray-600">Masjid ID</label>
+                                <p id="modal-masjidId" class="text-sm text-gray-900 mt-1"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <label class="block text-sm font-medium text-gray-600">Prayer Type</label>
+                                <p id="modal-prayerType" class="text-sm text-gray-900 mt-1"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <label class="block text-sm font-medium text-gray-600">Audio Duration</label>
+                                <p id="modal-audioDuration" class="text-sm text-gray-900 mt-1"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <label class="block text-sm font-medium text-gray-600">Total Cost</label>
+                                <p id="modal-totalCost" class="text-sm text-gray-900 mt-1"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <label class="block text-sm font-medium text-gray-600">Created At</label>
+                                <p id="modal-createdAt" class="text-sm text-gray-900 mt-1"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Salah Meaning Section -->
+                    <div id="salahMeaningSection" class="mb-6">
+                        <h4 class="text-md font-semibold text-gray-800 mb-3">Salah Details</h4>
+                        <div id="modal-salahMeaning" class="space-y-4">
+                            <!-- Salah meaning content will be populated here -->
+                        </div>
+                    </div>
+
+                    <!-- Transcript Section -->
+                    <div class="mb-6">
+                        <h4 class="text-md font-semibold text-gray-800 mb-3">Transcript</h4>
+                        <div class="bg-gray-50 p-4 rounded-lg max-h-32 overflow-y-auto">
+                            <p id="modal-transcript" class="text-sm text-gray-700 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="flex items-center justify-end pt-4 border-t space-x-3">
+                    <button onclick="closeModal()"
+                        class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors">
+                        Close
+                    </button>
+                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                        <i class="fas fa-trash mr-2"></i>Delete Transaction
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-6 text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+            <p class="text-gray-600">Loading...</p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentPeriod = 'today';
+        let currentPage = 1;
+        let prayerChart, costChart;
+        let currentData = null, masjidSelectControl = null;
+
+        // Mock API functions
+        const API = {
+            baseUrl: '/api/', // Replace with your actual API base URL
+
+            async getMasjidSelectBox() {
+                const url = `${this.baseUrl}masjid/select-box`;
+                try {
+                    const response = await fetch(url);
+                    return await response.json();
+                } catch (error) {
+                    console.error('API Error:', error);
+                    return { success: false, error: error.message };
+                }
+            },
+
+            async fetchData(endpoint, params = {}) {
+                const queryString = new URLSearchParams(params).toString();
+                const url = `${this.baseUrl}${endpoint}${queryString ? '?' + queryString : ''}`;
+
+                try {
+                    // For demo purposes, return mock data
+                    // Replace this with actual fetch call:
+                    const response = await fetch(url);
+                    return await response.json();
+                    // return this.getMockData(endpoint, params);
+                } catch (error) {
+                    console.error('API Error:', error);
+                    return { success: false, error: error.message };
+                }
+            },
+
+            getMockData(endpoint, params) {
+                // Mock data for demonstration
+                const mockTransactions = [
+                    { historyId: 'TXN001', masjidId: 'MSJ001', prayerType: 'Fajr', audioDuration: 180, totalCost: 0.15, createdAt: new Date().toISOString() },
+                    { historyId: 'TXN002', masjidId: 'MSJ001', prayerType: 'Dhuhr', audioDuration: 240, totalCost: 0.22, createdAt: new Date().toISOString() },
+                    { historyId: 'TXN003', masjidId: 'MSJ002', prayerType: 'Asr', audioDuration: 200, totalCost: 0.18, createdAt: new Date(Date.now() - 86400000).toISOString() },
+                    { historyId: 'TXN004', masjidId: 'MSJ001', prayerType: 'Maghrib', audioDuration: 160, totalCost: 0.14, createdAt: new Date(Date.now() - 86400000).toISOString() },
+                    { historyId: 'TXN005', masjidId: 'MSJ003', prayerType: 'Isha', audioDuration: 220, totalCost: 0.20, createdAt: new Date(Date.now() - 172800000).toISOString() }
+                ];
+
+                return {
+                    success: true,
+                    data: mockTransactions,
+                    summary: {
+                        totalTransactions: mockTransactions.length,
+                        totalCost: mockTransactions.reduce((sum, t) => sum + t.totalCost, 0),
+                        totalAudioDuration: mockTransactions.reduce((sum, t) => sum + t.audioDuration, 0),
+                        avgCostPerTransaction: mockTransactions.reduce((sum, t) => sum + t.totalCost, 0) / mockTransactions.length,
+                        prayerTypeBreakdown: {
+                            'Fajr': { count: 1, totalCost: 0.15 },
+                            'Dhuhr': { count: 1, totalCost: 0.22 },
+                            'Asr': { count: 1, totalCost: 0.18 },
+                            'Maghrib': { count: 1, totalCost: 0.14 },
+                            'Isha': { count: 1, totalCost: 0.20 }
+                        }
+                    },
+                    period: currentPeriod
+                };
+            }
+        };
+
+        // Modal functions
+        function openTransactionModal(transaction) {
+            // Populate basic information
+            document.getElementById('modal-historyId').textContent = transaction._id || transaction.historyId || 'N/A';
+            document.getElementById('modal-masjidName').textContent = transaction.masjidName || 'N/A';
+            document.getElementById('modal-masjidAddress').textContent = transaction.masjidAddress || 'N/A';
+            document.getElementById('modal-masjidId').textContent = transaction.masjidId || 'N/A';
+            document.getElementById('modal-prayerType').textContent = transaction.prayerType === 'TEST' ? 'NAFL' : transaction.prayerType;
+
+            // Format duration
+            const totalSeconds = Math.floor(transaction.audioDuration);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            document.getElementById('modal-audioDuration').textContent = `${minutes}m ${seconds}s`;
+
+            document.getElementById('modal-totalCost').textContent = '$' + (transaction.totalCost || 0).toFixed(4);
+            document.getElementById('modal-createdAt').textContent = new Date(transaction.createdAt).toLocaleString();
+
+            // Populate transcript
+            document.getElementById('modal-transcript').textContent = transaction.transcript || 'No transcript available';
+
+            // Populate salah meaning
+            const salahMeaningDiv = document.getElementById('modal-salahMeaning');
+            if (transaction.salahMeaning && transaction.salahMeaning.length > 0) {
+                salahMeaningDiv.innerHTML = '';
+                transaction.salahMeaning.forEach((rakat, index) => {
+                    const rakatDiv = document.createElement('div');
+                    rakatDiv.className = 'border rounded-lg p-4 bg-white';
+
+                    rakatDiv.innerHTML = `
+                        <div class="mb-3">
+                            <h5 class="font-semibold text-gray-800">Rakat ${rakat.rakat}</h5>
+                            <p class="text-sm text-gray-600">${rakat.surahNameEn} (${rakat.surahName})</p>
+                        </div>
+                        <div class="space-y-3">
+                            ${rakat.ayat.map(ayah => `
+                                <div class="border-l-4 border-primary pl-4">
+                                    <div class="mb-2">
+                                        <span class="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                                            Ayah ${ayah.ayahNumber}
+                                        </span>
+                                    </div>
+                                    <p class="text-right arabic-text mb-2 leading-relaxed">
+                                        ${ayah.text}
+                                    </p>
+                                    <p class="text-sm text-gray-700 mb-1">
+                                        <strong>Translation:</strong> ${ayah.runTranslation}
+                                    </p>
+                                    <p class="text-xs text-gray-600">
+                                        <strong>Tafseer:</strong> ${ayah.tafseer.substring(0, 200)}${ayah.tafseer.length > 200 ? '...' : ''}
+                                    </p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+
+                    salahMeaningDiv.appendChild(rakatDiv);
+                });
+            } else {
+                salahMeaningDiv.innerHTML = '<p class="text-gray-500 text-sm">No salah meaning data available</p>';
+            }
+
+            // Show modal
+            document.getElementById('transactionModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('transactionModal').classList.add('hidden');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('transactionModal').addEventListener('click', function (e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function () {
+            // Wait for Chart.js to load
+            if (typeof Chart !== 'undefined') {
+                initializeSearchableSelect();
+                initializeCharts();
+                fetchMasjids();
+                loadData();
+
+                // Add event listeners
+                // document.getElementById('masjidFilter').addEventListener('change', loadData); // Tom Select handles this
+                document.getElementById('prayerFilter').addEventListener('change', loadData);
+            } else {
+                console.error('Chart.js not loaded');
+            }
+        });
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        function setTimePeriod(period) {
+            currentPeriod = period;
+
+            // Update button states
+            document.querySelectorAll('[id$="Btn"]').forEach(btn => {
+                btn.className = btn.className.replace('bg-primary text-white', 'bg-gray-200 text-gray-700');
+            });
+            document.getElementById(period + 'Btn').className = document.getElementById(period + 'Btn').className.replace('bg-gray-200 text-gray-700', 'bg-primary text-white');
+
+            loadData();
+        }
+
+        async function loadData() {
+            showLoading();
+
+            const masjidId = document.getElementById('masjidFilter').value;
+            const prayerType = document.getElementById('prayerFilter').value;
+
+            const params = {};
+            if (masjidId) params.masjidId = masjidId;
+            if (prayerType) params.prayerType = prayerType;
+
+            try {
+                const response = await API.fetchData(`transactions/${currentPeriod}`, params);
+
+                if (response.success) {
+                    currentData = response;
+                    updateDashboard(response);
+                } else {
+                    console.error('Failed to load data:', response.error);
+                }
+            } catch (error) {
+                console.error('Error loading data:', error);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function fetchMasjids() {
+            try {
+                const response = await API.getMasjidSelectBox();
+                if (response.success) {
+                    masjidSelectControl.clear();
+                    masjidSelectControl.clearOptions();
+
+                    masjidSelectControl.addOption({
+                        value: '',
+                        text: 'All Masjids'
+                    });
+
+                    response.data.forEach(masjid => {
+                        masjidSelectControl.addOption({
+                            value: masjid.masjidId,
+                            text: `( ${masjid.masjidId} ) ${masjid.masjidName}, ${masjid.masjidAddress}, ${masjid.city}`
+                        });
+                    });
+
+                    masjidSelectControl.setValue('');
+
+                    // const masjidSelect = document.getElementById('masjidFilter');
+                    // masjidSelect.innerHTML = '<option value="">All Masjids</option>';
+                    // response.data.forEach(masjid => {
+                    //     const option = document.createElement('option');
+                    //     option.value = masjid.masjidId;
+                    //     option.textContent = " ( " + masjid.masjidId + " ) " + masjid.masjidName + " , " + masjid.masjidAddress + " , " + masjid.city;
+                    //     masjidSelect.appendChild(option);
+                    // });
+                } else {
+                    console.error('Failed to fetch masjids:', response.error);
+                }
+            } catch (error) {
+                console.error('Error fetching masjids:', error);
+            }
+        }
+
+        function updateDashboard(data) {
+            // Update stats cards
+            document.getElementById('totalTransactions').textContent = data.summary.totalTransactions;
+            document.getElementById('totalCost').textContent = '$' + data.summary.totalCost.toFixed(2);
+            document.getElementById('totalDuration').textContent = Math.floor(data.summary.totalAudioDuration / 60) + 'm';
+            document.getElementById('avgCost').textContent = '$' + data.summary.avgCostPerTransaction.toFixed(2);
+
+            // Update charts
+            updatePrayerChart(data.summary.prayerTypeBreakdown);
+            updateCostChart(data.data);
+
+            // Update table
+            updateTable(data.data);
+        }
+
+        function initializeSearchableSelect() {
+            masjidSelectControl = new TomSelect('#masjidFilter', {
+                create: false,
+                sortField: {
+                    field: "text",
+                    direction: "asc"
+                }
+            });
+            masjidSelectControl.on('change', loadData);
+        }
+
+        function initializeCharts() {
+            // Prayer Type Chart
+            const prayerCtx = document.getElementById('prayerChart').getContext('2d');
+            prayerChart = new Chart(prayerCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: [
+                            '#34d399', // Emerald
+                            '#60a5fa', // Blue
+                            '#f472b6', // Pink
+                            '#fbbf24', // Amber
+                            '#a78bfa', // Purple
+                            '#f87171', // Red
+                            '#38bdf8', // Sky
+                            '#4ade80', // Green
+                            '#facc15', // Yellow
+                            '#818cf8'  // Indigo
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Cost Trend Chart
+            const costCtx = document.getElementById('costChart').getContext('2d');
+            costChart = new Chart(costCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Daily Cost',
+                        data: [],
+                        borderColor: '#059669',
+                        backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function (value) {
+                                    return '$' + value.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function updatePrayerChart(breakdown) {
+            if (!prayerChart || !breakdown) return;
+
+            const labels = Object.keys(breakdown);
+            const data = Object.values(breakdown).map(item => item.count);
+
+            prayerChart.data.labels = labels.map(label => label == 'TEST' ? 'NAFL' : label);
+            prayerChart.data.datasets[0].data = data;
+            prayerChart.update();
+        }
+
+        function updateCostChart(transactions) {
+            if (!costChart || !transactions) return;
+
+            // Group transactions by date and sum costs
+            const dailyCosts = {};
+            transactions.forEach(t => {
+                const date = new Date(t.createdAt).toLocaleDateString();
+                dailyCosts[date] = (dailyCosts[date] || 0) + t.totalCost;
+            });
+
+            const labels = Object.keys(dailyCosts).sort();
+            const data = labels.map(date => dailyCosts[date]);
+
+            costChart.data.labels = labels;
+            costChart.data.datasets[0].data = data;
+            costChart.update();
+        }
+
+        function updateTable(transactions) {
+            if (!transactions) return;
+
+            const tbody = document.getElementById('transactionTableBody');
+            const limit = parseInt(document.getElementById('limitSelect').value);
+
+            tbody.innerHTML = '';
+
+            const paginatedData = transactions.slice((currentPage - 1) * limit, currentPage * limit);
+
+            paginatedData.forEach(transaction => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+
+                const date = new Date(transaction.createdAt).toLocaleDateString();
+                const duration = Math.floor(transaction.audioDuration / 60) + 'm ' + Math.floor(transaction.audioDuration % 60) + 's';
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${transaction.masjidName || 'N/A'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${transaction.masjidAddress || 'N/A'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${transaction.masjidId}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs font-medium rounded-full bg-primary/10 text-primary">
+                            ${transaction.prayerType === 'TEST' ? 'NAFL' : transaction.prayerType}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${duration}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${transaction.totalCost.toFixed(2)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${date}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button onclick="openTransactionModal(${JSON.stringify(transaction).replace(/"/g, '&quot;')})" 
+                                class="text-primary hover:text-green-700 mr-3">View</button>
+                        <button class="text-red-600 hover:text-red-800">Delete</button>
+                    </td>
+                `;
+
+                tbody.appendChild(row);
+            });
+
+            // Update pagination info
+            const totalRecords = transactions.length;
+            const showingFrom = (currentPage - 1) * limit + 1;
+            const showingTo = Math.min(currentPage * limit, totalRecords);
+
+            document.getElementById('totalRecords').textContent = totalRecords;
+            document.getElementById('showingFrom').textContent = showingFrom;
+            document.getElementById('showingTo').textContent = showingTo;
+
+            updatePagination(totalRecords, limit);
+        }
+
+        function updatePagination(totalRecords, limit) {
+            const totalPages = Math.ceil(totalRecords / limit);
+            const pagination = document.getElementById('pagination');
+
+            pagination.innerHTML = '';
+
+            // Previous button
+            const prevBtn = document.createElement('button');
+            prevBtn.className = `relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 ${currentPage === 1 ? 'cursor-not-allowed opacity-50' : ''}`;
+            prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
+            prevBtn.disabled = currentPage === 1;
+            prevBtn.onclick = () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    updateTable(currentData.data);
+                }
+            };
+            pagination.appendChild(prevBtn);
+
+            // Page numbers
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                    const pageBtn = document.createElement('button');
+                    pageBtn.className = `relative inline-flex items-center px-4 py-2 border text-sm font-medium ${i === currentPage
+                        ? 'z-10 bg-primary border-primary text-white'
+                        : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                        }`;
+                    pageBtn.textContent = i;
+                    pageBtn.onclick = () => {
+                        currentPage = i;
+                        updateTable(currentData.data);
+                    };
+                    pagination.appendChild(pageBtn);
+                } else if (i === currentPage - 2 || i === currentPage + 2) {
+                    const dots = document.createElement('span');
+                    dots.className = 'relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700';
+                    dots.textContent = '...';
+                    pagination.appendChild(dots);
+                }
+            }
+
+            // Next button
+            const nextBtn = document.createElement('button');
+            nextBtn.className = `relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 ${currentPage === totalPages ? 'cursor-not-allowed opacity-50' : ''}`;
+            nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
+            nextBtn.disabled = currentPage === totalPages;
+            nextBtn.onclick = () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    updateTable(currentData.data);
+                }
+            };
+            pagination.appendChild(nextBtn);
+        }
+
+        function refreshData() {
+            const icon = document.querySelector('[onclick="refreshData()"] i');
+            icon.classList.add('fa-spin');
+
+            setTimeout(() => {
+                loadData().then(() => {
+                    icon.classList.remove('fa-spin');
+                });
+            }, 500);
+        }
+
+        // Export functionality (placeholder)
+        function exportData() {
+            // Implement export functionality here
+            alert('Export functionality would be implemented here');
+        }
+    </script>
+</body>
+
+</html>
